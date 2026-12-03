@@ -3,7 +3,7 @@ name = "study-agent"
 version = "0.1.0"
 description = "Консольный помощник по учебным заданиям"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = ["httpx==0.28.1"]
 
 [tool.ruff]
 target-version = "py314"
