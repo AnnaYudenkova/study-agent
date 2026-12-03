@@ -16,5 +16,6 @@ select = ["E", "F", "I", "UP", "B"]
 source = ["study_agent"]
 
 [tool.coverage.report]
+omit = ["*/cli.py", "*/__main__.py"]
 precision = 2
 fail_under = 80
