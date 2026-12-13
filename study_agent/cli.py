@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 
 from study_agent.books import find_book
+from study_agent.chat import StudyChat
 from study_agent.storage import DEFAULT_PATH, load_tasks, save_tasks
 from study_agent.tasks import Task, TaskBook
 
@@ -16,6 +17,8 @@ HELP = """Команды:
   due ГГГГ-ММ-ДД — показать невыполненные задания до даты включительно
   done НОМЕР — отметить задание выполненным
   book "Название" — найти учебную книгу в Open Library
+  chat "Вопрос" — задать вопрос учебному помощнику
+  /clear — очистить историю чата
   help — показать справку
   exit — завершить работу
 Аргументы с пробелами заключайте в прямые двойные кавычки.
@@ -42,7 +45,7 @@ def show_tasks(tasks: list[Task]) -> None:
         )
 
 
-def execute(line: str, book: TaskBook) -> bool:
+def execute(line: str, book: TaskBook, chat: StudyChat) -> bool:
     """Выполнить команду; вернуть False, если запрошен выход."""
     words = shlex.split(line)
     if not words:
@@ -74,11 +77,27 @@ def execute(line: str, book: TaskBook) -> bool:
         else:
             title, authors = result
             print(f"{title} — {', '.join(authors) or 'автор не указан'}")
+    elif command == "chat" and len(args) == 1:
+        with httpx.Client() as client:
+            print(chat.reply(args[0], client))
+    elif command == "/clear" and not args:
+        chat.clear()
+        print("История чата очищена.")
     elif command == "help" and not args:
         print(HELP)
     elif command == "exit" and not args:
         return False
-    elif command in {"add", "list", "due", "done", "book", "help", "exit"}:
+    elif command in {
+        "add",
+        "list",
+        "due",
+        "done",
+        "book",
+        "chat",
+        "/clear",
+        "help",
+        "exit",
+    }:
         raise ValueError("Неверное количество аргументов. Введите help.")
     else:
         raise ValueError("Неизвестная команда. Введите help.")
@@ -92,10 +111,11 @@ def main(path: Path = DEFAULT_PATH) -> int:
         print(f"Не удалось загрузить {path}: {error}")
         return 1
     print("Учебный помощник. Введите help для справки.")
+    chat = StudyChat()
     while True:
         try:
             line = input("> ")
-            if not execute(line, book):
+            if not execute(line, book, chat):
                 break
         except ValueError as error:
             print(f"Ошибка: {error}")
