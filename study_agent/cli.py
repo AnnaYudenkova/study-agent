@@ -4,6 +4,9 @@ import shlex
 from datetime import date
 from pathlib import Path
 
+import httpx
+
+from study_agent.books import find_book
 from study_agent.storage import DEFAULT_PATH, load_tasks, save_tasks
 from study_agent.tasks import Task, TaskBook
 
@@ -12,6 +15,7 @@ HELP = """Команды:
   list — показать все задания со статусами по сроку сдачи
   due ГГГГ-ММ-ДД — показать невыполненные задания до даты включительно
   done НОМЕР — отметить задание выполненным
+  book "Название" — найти учебную книгу в Open Library
   help — показать справку
   exit — завершить работу
 Аргументы с пробелами заключайте в прямые двойные кавычки.
@@ -62,11 +66,19 @@ def execute(line: str, book: TaskBook) -> bool:
             raise ValueError("Номер задания должен быть целым положительным числом.")
         task = book.complete(number)
         print(f"Задание № {task.number} выполнено.")
+    elif command == "book" and len(args) == 1:
+        with httpx.Client() as client:
+            result = find_book(args[0], client)
+        if result is None:
+            print("Книга не найдена.")
+        else:
+            title, authors = result
+            print(f"{title} — {', '.join(authors) or 'автор не указан'}")
     elif command == "help" and not args:
         print(HELP)
     elif command == "exit" and not args:
         return False
-    elif command in {"add", "list", "due", "done", "help", "exit"}:
+    elif command in {"add", "list", "due", "done", "book", "help", "exit"}:
         raise ValueError("Неверное количество аргументов. Введите help.")
     else:
         raise ValueError("Неизвестная команда. Введите help.")
